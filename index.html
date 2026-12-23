@@ -1,0 +1,104 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fourmizzz S5 - Observatoire</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101820;color:#edf3f5;font-family:Arial,sans-serif}
+header{background:#192a32;padding:22px 18px;border-bottom:1px solid #34505a}
+h1{margin:0;font-size:23px}
+header p{color:#a9bec5;margin:7px 0 0}
+main{padding:16px;max-width:900px;margin:auto}
+h2{font-size:18px;margin:24px 0 12px}
+.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.card{background:#1b2b34;border:1px solid #304650;border-radius:12px;padding:15px}
+.card small{color:#a9bec5}
+.card strong{display:block;font-size:21px;margin-top:8px}
+.panel{background:#1b2b34;border:1px solid #304650;border-radius:12px;padding:16px;margin-top:12px}
+.muted{color:#a9bec5;font-size:13px;line-height:1.5}
+input,select{width:100%;padding:12px;margin:8px 0;background:#263a43;color:white;border:1px solid #49616a;border-radius:8px;font-size:15px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{text-align:left;padding:10px 5px;border-bottom:1px solid #344850}
+footer{text-align:center;color:#8da3aa;padding:30px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+<h1>🐜 FOURMIZZZ S5</h1>
+<p>Observatoire statistique du serveur</p>
+</header>
+<main>
+<div class="grid">
+<div class="card"><small>Joueurs suivis</small><strong id="players">En attente</strong></div>
+<div class="card"><small>Dernière collecte</small><strong id="updated">Aucune</strong></div>
+<div class="card"><small>Alliances</small><strong id="alliances">—</strong></div>
+<div class="card"><small>Statut des données</small><strong id="status">En attente</strong></div>
+</div>
+
+<h2>Classement des joueurs</h2>
+<div class="panel">
+<input id="search" placeholder="Rechercher un joueur..." oninput="displayPlayers()">
+<select id="sort" onchange="displayPlayers()">
+<option value="tdc">Trier par TDC</option>
+<option value="buildingScore">Score fourmilière</option>
+<option value="technologyScore">Technologie</option>
+<option value="trophyScore">Trophées</option>
+</select>
+<div style="overflow-x:auto">
+<table>
+<thead><tr><th>Joueur</th><th>Alliance</th><th>TDC</th></tr></thead>
+<tbody id="ranking"><tr><td colspan="3">En attente de la première collecte.</td></tr></tbody>
+</table>
+</div>
+</div>
+
+<h2>Évolutions et surveillance</h2>
+<div class="panel">
+<p id="alerts">Les changements détectés apparaîtront ici après les premières collectes.</p>
+<p class="muted">Les données publiques ne permettent pas de connaître les armées, les défenses ou de prédire une attaque.</p>
+</div>
+<p class="muted" id="message">Connexion aux données en attente de configuration.</p>
+</main>
+<footer>Fourmizzz S5 · Observatoire indépendant</footer>
+
+<script>
+let playersData=[];
+
+async function loadData(){
+try{
+const response=await fetch('./data/latest.json');
+if(!response.ok)throw new Error('Données indisponibles');
+const data=await response.json();
+playersData=data.players||[];
+document.getElementById('players').textContent=playersData.length;
+document.getElementById('updated').textContent=data.updatedAt||'Disponible';
+document.getElementById('alliances').textContent=new Set(playersData.map(p=>p.alliance).filter(Boolean)).size;
+document.getElementById('status').textContent='Connecté';
+document.getElementById('message').textContent='Données chargées.';
+displayPlayers();
+}catch(e){
+document.getElementById('message').textContent='La collecte automatique sera configurée à l’étape suivante.';
+}
+}
+
+function displayPlayers(){
+const query=document.getElementById('search').value.toLowerCase();
+const sort=document.getElementById('sort').value;
+const rows=playersData.filter(p=>(p.pseudo||'').toLowerCase().includes(query))
+.sort((a,b)=>(Number(b[sort])||0)-(Number(a[sort])||0))
+.slice(0,100);
+document.getElementById('ranking').innerHTML=rows.length?rows.map(p=>
+'<tr><td>'+escapeHtml(p.pseudo||'Inconnu')+'</td><td>'+escapeHtml(p.alliance||'Sans alliance')+'</td><td>'+Number(p.tdc||0).toLocaleString('fr-FR')+'</td></tr>'
+).join(''):'<tr><td colspan="3">Aucun joueur trouvé.</td></tr>';
+}
+
+function escapeHtml(value){
+return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+loadData();
+</script>
+</body>
+</html>
