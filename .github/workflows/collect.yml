@@ -1,0 +1,6 @@
+name: Test des exports Fourmizzz S5
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 * * * *'
